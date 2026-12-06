@@ -1164,17 +1164,21 @@ function startSkyAutoRotate() {
     if (!aladin || skyAutoRotateHold || now < skyAutoRotateResumeAt || activeTween || isTouring || probePlaying) return
     const center = getAladinCenter()
     if (!center || !dt) return
-    // Speed-adaptive rotation: a fixed angular rate looks fine at the wide
-    // overview but races when zoomed in (on-screen pan speed ≈ angular / fov).
-    // Scaling by fov^1 makes on-screen speed perfectly constant — but that reads
-    // as "frozen" up close. Exponent 0.5 (geometric middle) keeps the overview
-    // rate, tames the racing close-up, and still visibly turns. Tune ADAPT_EXP
-    // to taste: 1 = constant on-screen (too slow up close), 0 = no scaling (too
-    // fast up close). Reference = overview fov (150°); capped at 1 for wide views.
-    const ADAPT_EXP = 0.5
+    // Constant on-screen speed at every zoom (鱼头 2026-12-06:「不论远近 应该视觉
+    // 效果是相同速度」; replaces the earlier fov^0.5 compromise).
+    // Turning the sky ω degrees around the galactic axis moves the view centre
+    // ω·cos(b) degrees across the sky (b = galactic latitude of the centre). The
+    // view is `fov` degrees wide, so it crosses ω·cos(b)/fov of the view per
+    // second. Hold that equal to the overview's rate (2°/s over 150°, b ≈ 0):
+    //   ω = autoRotateDegPerSec × (fov / overviewFov) / cos(b)
+    // cos(b) is floored at 0.25 so the view doesn't whirl near the galactic poles.
     const liveFov = getAladinFov() || currentView.fov || overviewView.fov
-    const fovFactor = Math.min(1, Math.pow(liveFov / overviewView.fov, ADAPT_EXP))
-    const nextCenter = rotateSkyCenterAroundGalacticAxis(center, autoRotateDegPerSec * fovFactor * dt)
+    const u = skyToUnitVector(center)
+    const p = northGalacticPoleVector
+    const sinB = u.x * p.x + u.y * p.y + u.z * p.z
+    const cosB = Math.max(0.25, Math.sqrt(Math.max(0, 1 - sinB * sinB)))
+    const degPerSec = (autoRotateDegPerSec * (liveFov / overviewView.fov)) / cosB
+    const nextCenter = rotateSkyCenterAroundGalacticAxis(center, degPerSec * dt)
     currentView.ra = nextCenter.ra
     currentView.dec = nextCenter.dec
     aladin.gotoRaDec(nextCenter.ra, nextCenter.dec)
@@ -1265,23 +1269,23 @@ function addWinterTriangleOverlay() {
 
 // Pin the Aladin version so a future CDS release can't silently change behaviour
 // under us (the `latest` alias used to auto-load and freeze the page).
-const ALADIN_SRC = 'https://aladin.cds.unistra.fr/AladinLite/api/v3/3.8.1/aladin.js'
+// 2026-12-06: CDS stopped serving every numbered path under /AladinLite/api/v3/
+// (3.8.1 returned a 404 page, so the sky map never loaded); only `latest` is left.
+// The same 3.8.1 release is on npm as an ES module, so load that from jsDelivr.
+const ALADIN_SRC = 'https://cdn.jsdelivr.net/npm/aladin-lite@3.8.1/dist/aladin.js'
 let aladinScriptPromise = null
 
 function loadAladinScript() {
   if (window.A?.init) return Promise.resolve()
   if (aladinScriptPromise) return aladinScriptPromise
-  aladinScriptPromise = new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = ALADIN_SRC
-    script.charset = 'utf-8'
-    script.onload = () => resolve()
-    script.onerror = () => {
+  aladinScriptPromise = import(/* @vite-ignore */ ALADIN_SRC)
+    .then((mod) => {
+      window.A = mod.default
+    })
+    .catch(() => {
       aladinScriptPromise = null
-      reject(new Error(I18N.t('error.aladin')))
-    }
-    document.head.appendChild(script)
-  })
+      throw new Error(I18N.t('error.aladin'))
+    })
   return aladinScriptPromise
 }
 
