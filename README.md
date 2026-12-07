@@ -53,6 +53,13 @@ npm run dev
   Wikimedia Commons 摄影师 SCJiang、Acabashi（CC BY-SA 4.0）——详细署名见观星台页脚与"数据与来源"页
 - 介绍文字为本项目原创整理
 
+## 开源许可
+
+本项目自己写的代码和文字按 [MIT 许可证](LICENSE) 开源。第三方内容不在其内，仍按各自的条款：
+照片、贴图、三维模型和天文数据（见上面的来源与站内署名）；
+`app/public/vendor/` 里的 three.js 与 OrbitControls（MIT）、model-viewer（Apache-2.0）；
+网页运行时从 CDN 加载的 Aladin Lite（GPL-3.0）。
+
 ## 关于本项目
 
 由鱼头与 Claude 协作完成：方向、品味与产品判断来自鱼头（观星台页面、
@@ -144,3 +151,11 @@ A collaboration between Yutou (鱼头) and Claude: direction, taste, and
 product judgment are hers (the observatory portal, in-app photo viewing,
 per-probe playback, and the "real, not exaggerated" orbit principle were
 all her calls); Claude did the engineering.
+
+## License
+
+The code and text written for this project are released under the [MIT License](LICENSE).
+Third-party material is not covered and keeps its own terms: photos, textures, 3D models
+and astronomy data (see the credits above and on the site); three.js and OrbitControls
+(MIT) and model-viewer (Apache-2.0) in `app/public/vendor/`; and Aladin Lite (GPL-3.0),
+loaded from a CDN at runtime.
